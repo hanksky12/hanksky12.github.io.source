@@ -1,11 +1,13 @@
 ---
 title: "Mysql 的 Repeatable Read & 幻讀"
-date: 2026-04-12T11:23:51+08:00
+date: 2026-04-12T03:23:51+08:00
 tags: ["知識"]
 categories: ["程式"]
 series: ["Sql"]
 draft: false
 ---
+## 此篇討論Mysql RR下，預設解決了哪些幻讀，哪些沒解決?如何處理剩下的幻讀問題
+
 # 定義
 快照讀 :
 
@@ -21,7 +23,7 @@ draft: false
 
 # Mysql RR 的實現= MVCC + Next-Key Lock
 ## 幻讀可能性
-### 1. 不會幻讀(交易都是快照讀)
+### 1.交易都是快照讀=>不會幻讀
 | Transaction A | Transaction B |
 | :--- | :--- |
 | | **初始狀態 (V0):** `user { Ian, 21 }` |
@@ -32,7 +34,7 @@ draft: false
 | | `Commit;` |
 | | **核心邏輯：**<br>因為 Select 只被允許讀取事務 B 開始時的版號，也就是只會讀取到『V0』的資料狀態。 |
 
-### 2. 不會幻讀(交易一開始就當前讀，所以next-key lock)
+### 2. 交易一開始就當前讀，所以next-key lock=>不會幻讀
 | Transaction A | Transaction B |
 | :--- | :--- |
 | | **初始狀態：** `user { Mark, 2 }` |
