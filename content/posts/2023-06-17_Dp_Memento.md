@@ -23,8 +23,7 @@ Originator、Memento、Caretaker
 從Caretaker拿回Memento回復到之前紀錄
 
 ## GitHub練習
-https://github.com/hanksky12/DesignPatterns/tree/main/Memento
-
+https://github.com/hanksky12/DesignPatterns/blob/main/internal/memento/memento.go
 ## 實務上
 未運用過，沒經驗可分享
 

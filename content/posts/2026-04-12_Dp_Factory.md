@@ -21,8 +21,7 @@ Product (產品介面)、Concrete Product (具體產品)、Factory (工廠介面
 使用者透過 Factory 介面要求產品，由 Concrete Factory 負責根據邏輯 new 出對應的 Concrete Product 並回傳，實現解耦。
 
 ## GitHub練習
-https://github.com/hanksky12/DesignPatterns/tree/main/Factory
-
+https://github.com/hanksky12/DesignPatterns/blob/main/internal/factory/factory.go
 ## 實務上
 解決server後端回傳前端時，因為單一遊戲下子分類過多，回傳的json結構不統一，若偷懶統一欄位格式處理，大多時候payload都會記錄無效資訊，
 所以如何根據子分類，客製化用不同的初始化方式拿到物件，做後續使用，這時用工廠模式做封裝就隱藏其複雜性
