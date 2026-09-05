@@ -26,6 +26,8 @@ Hello World!
 
 第一次學習>帶指針語言-Golang
 
+第一次學習>輕量腳本語言-Lua
+
 待續...
 
 ------
@@ -44,6 +46,8 @@ Hello World!
 第一次學習>大型訊息貯列-Kafka
 
 第一次學習>記憶體資料庫-Redis
+
+第一次學習>服務監控-Prometheus&Grafana
 
 待續...
 
