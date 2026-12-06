@@ -32,7 +32,7 @@ resources/           # Hugo 快取
 ```
 
 ## 文章撰寫慣例
-- 檔名：`YYYY-MM-DD_主題.md` 或 `YYYY_MM_DD_主題.md`（兩種都存在，新文章建議用 `YYYY-MM-DD_`），主題可用英文或中文。
+- 檔名：新文章一律用底線 `YYYY_MM_DD_主題.md`（舊文章有些用 `YYYY-MM-DD_`，不用改），主題可用英文或中文。
 - Front matter 格式：
 ```yaml
 ---
@@ -52,7 +52,7 @@ draft: false
 
 ## 常用指令
 ```bash
-hugo new posts/2026-01-01_Title.md   # 新增文章（預設 draft: true）
+hugo new posts/2026_01_01_Title.md   # 新增文章（預設 draft: true）
 hugo server -D                        # 本機預覽（含草稿）
 hugo                                  # 產生網站到 public/
 
