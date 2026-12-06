@@ -3,7 +3,7 @@ title: "用pprof找出全局鎖：遊戲測試機器人執行時間優化心得"
 date: 2026-12-06T09:30:00+08:00
 tags: ["知識", "go", "效能分析", "pprof", "鎖"]
 categories: ["程式"]
-draft: true
+draft: false
 ---
 
 此篇從個人工作筆記 with ai整理輸出

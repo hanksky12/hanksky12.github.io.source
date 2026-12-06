@@ -80,7 +80,7 @@ draft: false
 ## 7. Profiling：找出真正的瓶頸
 用 `pprof` 收集 CPU、heap、goroutine 等 profile，再用火焰圖看是哪一段程式碼耗最多資源：
 
-=> 工作上第一次是Go專案pprof幫幾億次內部模擬工具，發現一個全局鎖，減少整體運行時間
+=> 工作上第一次是Go專案pprof幫幾億次內部模擬工具，發現一個全局鎖，減少整體運行時間，詳細過程寫在 [用pprof找出全局鎖：遊戲測試機器人執行時間優化心得](../2026_12_06_game_bot_optimization/)
 
 => 工作上第二次是Python專案用 memray 產生記憶體火焰圖，也是同樣的概念，詳細過程寫在 [縮減機器實戰：Python製圖服務的記憶體優化心得](../2026_12_06_reduce_server_memory/)
 
