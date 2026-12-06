@@ -9,7 +9,9 @@ draft: false
 
 ## Python Global Interpreter Lock
 一個GIL鎖，主要是在Cpython的解釋器上，在每個進程生成時，會有一個解釋器負責解釋
-，對多線程有一把鎖，限制同時間只能有一個線程工作，用計數方式，釋放後，所有線程重新競爭GIL，或是遇到io主動釋放
+，對多線程有一把鎖，限制同時間只能有一個線程執行Python bytecode，Python 3.2 起改用時間間隔方式(預設 5ms，可用 `sys.getswitchinterval()` 查看)，舊版 Python 2 才是計數方式 (ai fix)，釋放後，所有線程重新競爭GIL，或是遇到io主動釋放
+
+註：Python 3.13 起提供可選的 free-threaded(無 GIL)版本，3.14 正式支援 (ai fix)
 
 
 # 多核心多線程任務

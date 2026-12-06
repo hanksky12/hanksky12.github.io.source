@@ -17,7 +17,9 @@ draft: false
 | `kill $pid` | `SIGTERM` (15) | 預設，優雅關閉   | ✅ 是   | ✅ 首選   |
 | `kill -2`   | `SIGINT` (2)   | 模擬 Ctrl+C | ✅ 是   | 可選補救手段 |
 | `kill -9`   | `SIGKILL` (9)  | 強制結束，無法攔截 | ❌ 否   | 最後手段   |
-| `kill -0`   | `SIGCONT` (18) | 確認process是否存在 | ❌ 否   | 用來確認process是否存在 |
+| `kill -0`   | 0 (不送出任何訊號) | 只做錯誤檢查，確認process是否存在、是否有權限 (ai fix) | 不適用 (不會送達process) (ai fix) | 用來確認process是否存在 |
+
+註：SIGCONT 是讓被暫停(SIGSTOP)的process繼續執行，編號在 Linux 是 18、macOS 是 19，與 `kill -0` 無關 (ai fix)
 
 
 # sh腳本內使用

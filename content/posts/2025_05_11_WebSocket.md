@@ -19,12 +19,12 @@ draft: false
 
 ### 不一樣
 1. WebSocket是雙向通訊(server可以主動向client)，HTTP是單向通訊
-2. WebSocket是持久連線，HTTP是短暫連線
+2. WebSocket建立後是一條持續雙向收發的連線；HTTP 的 TCP 連線其實也能持久(HTTP/1.1 預設 keep-alive，HTTP/2 還能多工)，差別在 HTTP 是一問一答的請求-回應模式，server 不能主動送訊息 (ai fix)
 3. WebSocket是基於事件(OnOpen,OnMsg)，HTTP是基於請求
 4. WebSocket是基於frame，HTTP是基於request/response
 
 # 解決什麼問題?
-1. HTTP協定是單向，如果server端有事件要通知前端，只能等client端不斷的輪詢server端
+1. HTTP協定是單向，如果server端有事件要通知前端，只能等client端不斷的輪詢server端，或使用 long polling、SSE(Server-Sent Events，server 單向推送) (ai fix)
 2. 而WebSocket是雙向的，初步建立連線後，後續的溝通是即時且不用重建TCP連線
 
 

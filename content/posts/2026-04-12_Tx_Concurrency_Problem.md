@@ -17,12 +17,12 @@ draft: false
 
 | **隔離級別** | **Dirty Read** | **Non-Rep. Read** | **Phantom Read**              | **Write Skew** | **實作機制 / 特性** | **適用情境** |  |
 | --- | --- | --- |-------------------------------| --- | --- | --- | --- |
-| **Read Uncommitted** | ✅ 可能 | ✅ 可能 | ✅ 可能                          | ❌ 可能 | 幾乎不加鎖，直接讀取記憶體中的變動 | 極端效能需求 (極少用) |  |
-| **Read Committed** | ❌ 不會 | ✅ 可能 | ✅ 可能                          | ❌ 可能 | 每次**Statement**執行時取得新快照 | PostgreSQL, SQL Server預設 |  |
+| **Read Uncommitted** | ✅ 可能 | ✅ 可能 | ✅ 可能                          | ✅ 可能 (ai fix) | 幾乎不加鎖，直接讀取記憶體中的變動 | 極端效能需求 (極少用) |  |
+| **Read Committed** | ❌ 不會 | ✅ 可能 | ✅ 可能                          | ✅ 可能 (ai fix) | 每次**Statement**執行時取得新快照 | PostgreSQL, SQL Server預設 |  |
 | **Repeatable Read** | ❌ 不會 | ❌ 不會 | **PostgreSQL**❌ ,MySQL❗**可能** | ❗**可能** | **Transaction**時固定快照 | MySQL 預設 | **PostgreSQL (RR)**與**SQL Server (SI)**透過快照機制已經**完全解決**幻讀。**MySQL (RR)**則是在快照讀下解決，但當前讀（如`UPDATE`）仍可能觸發幻讀。 |
-| **Serializable** | ❌ 不會 | ❌ 不會 | ❌ 不會                          | ❌**不會** | SSI (感應式序列化) 或兩階段鎖定 (2PL) | 財務清算、嚴格一致性要求 |  |
+| **Serializable** | ❌ 不會 | ❌ 不會 | ❌ 不會                          | ❌**不會** | SSI (Serializable Snapshot Isolation，可序列化快照隔離) (ai fix) 或兩階段鎖定 (2PL) | 財務清算、嚴格一致性要求 |  |
 | **Snapshot Isolation**(非標準) | ❌ 不會 | ❌ 不會 | ❌**不會**                       | ❗**可能** | 以快照為準，**PostgreSQL 的 RR 實質為此級別** | 高併發且需避免幻讀，但要注意寫入衝突 |  |
-| **Linearizable**(分散式) | ❌ 不會 | ❌ 不會 | ❌ 不會                          | ❌**不會** | 結合時鐘同步，保證「真實時間」的全域順序 | 分散式鎖 (etcd)、全域資料庫 (Spanner) |  |
+| **Linearizable**(分散式) | - | - | -                          | - | 不是交易隔離等級，而是針對單一物件讀寫的一致性模型：讀一定看到最新的寫入，不需要時鐘同步(etcd 靠 Raft 共識達成)；Serializable + Linearizable 合起來稱為 Strict Serializability (Spanner 用 TrueTime 做到) (ai fix) | 分散式鎖 (etcd)、全域資料庫 (Spanner) |  |
 
 ## 1.Read Uncommitted (RU)
 
@@ -81,15 +81,21 @@ A交易時間較長，讀取後，B交易快速完成，導致Ａ交易再次讀
 | `SELECT * FROM product ;`<br>`/* id=1 , price= 300 */`<br>`/* id=2 , price= 500 */` | |
 | **幻讀 (Phantom Read)**<br>兩次取得的筆數不相同 | |
 
+註：上表是 SQL 標準(ANSI)定義下、以鎖實作 RR 的資料庫(如 SQL Server 的 RR)才會發生的情況。在 MySQL 與 PostgreSQL 的 RR 下，普通 `SELECT` 讀的是快照，第二次 `SELECT` **不會**看到 id=2。MySQL 實際會發生的幻讀，是先快照讀、再用 `UPDATE` 等當前讀碰到新行後才現身，範例見 [Mysql 的 Repeatable Read & 幻讀](../2026-04-12_tx_mysql_rr/) 的案例 3 (ai fix)
+
 
 **Phantom Read (幻讀)**：
 
-    - **PostgreSQL RR**：採用 Snapshot Isolation。事務開始那一刻，整個資料庫的狀態就固定了，**絕對讀不到**後來插入的行。所以 PG 的 RR 是**不會**有幻讀的。
+    - **PostgreSQL RR**：採用 Snapshot Isolation。事務中第一條語句(非 BEGIN)執行的那一刻 (ai fix)，整個資料庫的狀態就固定了，**絕對讀不到**後來插入的行。所以 PG 的 RR 是**不會**有幻讀的。
     - **MySQL RR**：雖然有 Gap Lock，但它是為了保護「寫入」和「強致讀取」。如果你只用普通的`SELECT`（快照讀），雖然不會看到新行，但如果你接著執行`UPDATE`或`INSERT`碰到新行，就會產生衝突或讓新行現身。因此 MySQL 的 RR**並未百分之百**解決幻讀。
 
 
 ## 4.Serializable 序列化:
 
-交易期間，不給讀取，高流量災難
+讓併發的交易結果等同於「一個接一個」執行，但並不是交易期間不給讀取 (ai fix)：
+- PostgreSQL 用 SSI 實作，讀寫不互相阻塞，偵測到衝突時其中一個交易會收到 serialization failure，必須重試 (ai fix)
+- MySQL 把普通 `SELECT` 轉成加共享鎖的讀取 (`FOR SHARE`)，其他交易仍可讀，但不能寫入被讀過的資料，容易出現鎖等待與死鎖 (ai fix)
+
+代價是重試或鎖等待變多，高流量時效能下降明顯 (ai fix)
 
 適用:精准度第一

@@ -17,7 +17,7 @@ draft: false
 
 - select xxx lock in share mode
 - select xxx for update
-- insert (先select 當前)
+- insert (不會先select，而是檢查唯一鍵並取得插入意向鎖 insert intention lock) (ai fix)
 - update (先select 當前)
 - delete  (先select 當前)
 
@@ -39,14 +39,19 @@ draft: false
 | :--- | :--- |
 | | **初始狀態：** `user { Mark, 2 }` |
 | `Start` | `Start` |
-| | `Select user Where age < 5 For update (A);`<br>→ **觸發鎖範圍 (-∞, 5)** |
-| `Insert user { CC, 8 }`<br>**Ok** (8 不在鎖範圍內) | |
-| `Insert user { AA, 4 }`<br>❌ **卡住！** (4 在鎖範圍內) | |
+| | `Select user Where age < 5 For update (A);`<br>→ **觸發鎖範圍 (-∞, +∞)** (ai fix) |
 | `Insert user { BB, 3 }`<br>❌ **卡住！** (3 在鎖範圍內) | |
-| `Commit` | |
 | | `Select user Where age < 5 For update (B)` |
 | | `Commit` |
+| `Insert` 取得鎖，繼續執行<br>`Commit` (ai fix) | |
 | | **最終結果：**<br>(A) 查詢結果只有 Mark<br>(B) 查詢結果只有 Mark |
+
+**鎖的範圍取決於索引與實際資料，不是 WHERE 條件的邏輯範圍** (ai fix)
+- age 有二級索引：掃描讀到 Mark(2) 後，必須讀「下一筆」才知道可以停止，而下一筆是 supremum(無限大的虛擬紀錄)，所以鎖住 (-∞, 2] 與 (2, +∞)。這時插入 age=8 **也會卡住** (ai fix)
+- age 沒有索引：全表掃描，所有列與間隙都會被鎖，任何插入都會卡住 (ai fix)
+- 若表中有 age=10 的紀錄，鎖範圍才會停在 (2, 10]，此時插入 age=12 才不會卡住 (ai fix)
+
+被卡住的 Insert 會等到 B Commit 後才繼續 (或等到 `innodb_lock_wait_timeout` 逾時)，所以 A 的 Commit 一定在 B 之後 (ai fix)
 ### 3. 幻讀(先用快照讀，後用隱性當前讀破壞版本，又用快照讀發現資料改變
 
 | Transaction A | Transaction B |

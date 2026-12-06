@@ -12,7 +12,7 @@ draft: false
 因定期程式時間頻率高，一個工作內，還有併發，需做好log檔案管理，否則之後很難debug
 
 ## 實際問題
-在APScheduler定時任務中，一個job預設是一個主線程任務，當其中一個主線程併發的子線程任務要分類回該主線程的紀錄檔案內，要如何做到？
+在APScheduler定時任務中，一個job預設是在執行器線程池中的一個工作線程執行(不是程式的main thread，以下稱為該job的主要線程) (ai fix)，當其中一個主線程併發的子線程任務要分類回該主線程的紀錄檔案內，要如何做到？
 
 
 # 主要程式邏輯
@@ -60,7 +60,10 @@ draft: false
             self.thread_name = thread_name
     
         def filter(self, record):
-            return self.thread_name in record.threadName
+            # ThreadPoolExecutor 的線程名稱格式為 f"{prefix}_{n}"
+            # 不用子字串比對，避免 job 與 job2 這類名稱互相包含時，log 寫進別人的檔案 (ai fix)
+            return (record.threadName == self.thread_name
+                    or record.threadName.startswith(self.thread_name + "_"))
 
     
     def main()
@@ -73,8 +76,11 @@ draft: false
         thread_name = "job_name"
         threading.current_thread().name = thread_name
         log_handler = LogUtil.start_thread_logging(log_path=..., file_name=...)
-        do_job(thread_name)
-        LogUtil.stop_thread_logging(log_handler=log_handler)
+        try:
+            do_job(thread_name)
+        finally:
+            # 確保發生例外時也會移除並關閉 handler，避免 handler 越積越多 (ai fix)
+            LogUtil.stop_thread_logging(log_handler=log_handler)
 
     def do_job(thread_name):
         ...

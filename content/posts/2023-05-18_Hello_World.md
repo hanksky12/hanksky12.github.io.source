@@ -37,13 +37,13 @@ Hello World!
 
 第一次學習>前端框架-Vue
 
-第一次學習>訊息貯列-RabbitMq
+第一次學習>訊息佇列-RabbitMq
 
-第一次學習>任務貯列-Celery
+第一次學習>任務佇列-Celery
 
 第一次學習>非關聯資料庫-MongoDB
 
-第一次學習>大型訊息貯列-Kafka
+第一次學習>大型訊息佇列-Kafka
 
 第一次學習>記憶體資料庫-Redis
 

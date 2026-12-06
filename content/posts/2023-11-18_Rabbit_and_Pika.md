@@ -12,9 +12,9 @@ draft: false
 ## 發布/訂閱
 |          | 速度  | 訊息保證          | 訊息大小 | 訊息量 |
 |----------|-----|---------------|------|-----|
-| redis    | 快   | 沒有            | 小    | 小   |
-| rabbitMQ | 稍慢  | ACK 模式，確認拿走才刪 | 中    | 中   |
-| kafka    | 有點慢 | 透過歷史紀錄        | 大    | 大   |
+| redis    | 快   | Pub/Sub 沒有；Streams(5.0+) 有 consumer group 與 ACK (ai fix) | 小    | 小   |
+| rabbitMQ | 單則延遲低，吞吐量中 (ai fix)  | ACK 模式，確認拿走才刪 | 中    | 中   |
+| kafka    | 吞吐量高，單則延遲稍高 (ai fix) | 透過歷史紀錄        | 小，預設單則上限約 1MB (ai fix) | 大   |
 
 ---
 # RabbitMq
@@ -56,7 +56,7 @@ https://github.com/hanksky12/RabbitMQ_Tutorials
 # Exchange 交換機
 決定訊息走向的人，單純做篩選，訊息不停留在此
 
-# Queue 貯列
+# Queue 佇列
 會將訊息累積的人，當消費者不在線上或還未消費的，訊息會積累在此
 
 # Ack 機制
@@ -76,7 +76,7 @@ Why 死信要處理？
 ## 死信條件:
 1. 訊息在queue上面超過max可停留時間
 2. 訊息在queue上面超過max訊息數量
-3. 消費時，使用nack或reject
+3. 消費時，使用nack或reject，且設定`requeue=false`(若`requeue=true`，訊息會回到原本的queue，不會進死信) (ai fix)
 
 當上面發生時，訊息會由queue去到死信交換機，死信exchange和queue與普通的一樣，
 只是看在死信的消費者想要如何統一處理這些訊息
@@ -86,11 +86,12 @@ Why 死信要處理？
 
 
 ## 會刪除的queue
-在rabbit mq裡面只有兩種機制
-1. 在宣告queue的同時，設定auto_delete=True
-2. 使用臨時queue，消費後，自動刪除
+在rabbit mq裡面常見的有三種機制 (ai fix)
+1. 在宣告queue的同時，設定auto_delete=True：最後一個consumer取消訂閱時刪除 (ai fix)
+2. 使用exclusive(臨時)queue：宣告它的連線關閉時刪除，與是否消費完無關 (ai fix)
+3. 設定queue TTL(`x-expires`)：queue閒置超過指定時間後刪除 (ai fix)
 
-使用這兩種queue，都會導致消費者離線後，如果exchange還有送new message，會直接消失
+使用這些queue，都會導致queue被刪除後，如果exchange還有送new message，會直接消失 (ai fix)
 
 # Heartbeats
 在pika要特別注意，沒有實作重連機制，且客戶端與server端間，有心跳檢測，如果太久沒收到，會關閉Tcp連線，
