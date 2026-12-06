@@ -48,8 +48,6 @@ go tool pprof -http=:8080 cpu.prof
 另一半竟然是記錄統計資料的 `RecordOverviewData`，而它底下幾乎全是 `sync.(*Mutex).Lock` / `Unlock`，
 再往下是 `lockSlow`、`semacquire`、`osyield`、`usleep`，代表大量時間花在**等鎖、搶鎖、讓出 CPU**，而不是在做事
 
-![pprof 火焰圖-優化前](/images/game_bot_optimization/pprof_before.png)
-
 ## 主因：全局鎖
 10 條連線的每一局結果，都要寫進同一份統計紀錄，這份紀錄用一把全局的 Mutex 保護，
 連線數一多，大家就排隊搶同一把鎖，併發變成了排隊，CPU 也浪費在鎖的切換上，
@@ -63,8 +61,6 @@ go tool pprof -http=:8080 cpu.prof
 **24 秒 → 17 秒，再縮短約 30%**
 
 **優化後**：記錄統計的 `RecordData` 只剩右邊很窄的一條，鎖相關的區塊消失了，CPU 時間幾乎都花在 `Spin` 本身的遊戲邏輯上
-
-![pprof 火焰圖-優化後](/images/game_bot_optimization/pprof_after.png)
 
 | 階段 | 執行時間 | 改善 |
 | --- | --- | --- |

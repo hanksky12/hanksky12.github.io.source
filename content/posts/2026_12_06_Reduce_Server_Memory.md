@@ -80,11 +80,7 @@ memray 看的是程式「配置」了多少記憶體、在哪裡配置，跟 gli
 
 **優化前**：火焰圖由上往下是呼叫堆疊，越寬代表配置的記憶體越多，中間最寬的一大塊，就是廣告圖比對前先 `image.save(buffer, format='JPEG')` 壓縮存到記憶體，再 `copy` 一份圖片
 
-![memray 火焰圖-優化前](/images/reduce_server_memory/memray_before.png)
-
 **優化後**：壓縮存記憶體那一大塊消失了，廣告圖比對直接轉灰階、resize 後做 ssim，剩下的寬度分散在解壓縮圖片資料和比對本身，已經沒有特別突出的地方
-
-![memray 火焰圖-優化後](/images/reduce_server_memory/memray_after.png)
 
 ### 根據火焰圖逐步修正
 | 修正 | 峰值 (Peak memory usage) |
